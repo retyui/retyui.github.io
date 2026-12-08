@@ -49,15 +49,15 @@ Creates a Metro serializer that writes the JSON report ([format](/docs/api/repor
 
 ## Options [#options]
 
-| Option                  | Type       | Default                          | Description                                                                               |
-| ----------------------- | ---------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `projectRoot`           | `string`   | **Required**                     | Project root. ⚠️ In a monorepo, use the monorepo root, not the app package directory.     |
-| `outputJsonPath`        | `string`   | `<projectRoot>/metro-stats.json` | Where to save the report.                                                                 |
-| `includeCode`           | `boolean`  | `true`                           | Include source and bundled code of each module in the report (larger file).               |
-| `includeEnvs`           | `string[]` | `[]`                             | Names of environment variables to include in the report.                                  |
-| `fetchPackagesMetadata` | `boolean`  | `true`                           | Fetch package metadata (publish date, deprecation, latest version) from the npm registry. |
-| `silent`                | `boolean`  | `false`                          | Disable log output.                                                                       |
-| `serializer`            | `Function` | Metro default serializer         | Custom serializer to wrap.                                                                |
+| Option                  | Type       | Default                          | Description                                                                             |
+| ----------------------- | ---------- | -------------------------------- | --------------------------------------------------------------------------------------- |
+| `projectRoot`           | `string`   | **Required**                     | Project root. ⚠️ In a monorepo, use the monorepo root, not the app package directory.   |
+| `outputJsonPath`        | `string`   | `<projectRoot>/metro-stats.json` | Where to save the report.                                                               |
+| `includeCode`           | `boolean`  | `true`                           | Include source and bundled code of each module in the report (larger file).             |
+| `includeEnvs`           | `string[]` | `[]`                             | Names of environment variables to include in the report.                                |
+| `fetchPackagesMetadata` | `boolean`  |                                  | **Deprecated**, no-op. npm data is fetched by the UI and CLI when they read the report. |
+| `silent`                | `boolean`  | `false`                          | Disable log output.                                                                     |
+| `serializer`            | `Function` | Metro default serializer         | Custom serializer to wrap.                                                              |
 
 <Callout type="warn">
   With `includeCode: true` (the default) the report **contains your source code**.
@@ -145,12 +145,12 @@ Copied from Metro's transform options, so it can contain extra fields.
 
 One entry per installed copy: if two versions of a package end up in the bundle, both are listed with different `absolutePath`s. That's how duplicates are detected.
 
-| Field          | Type                                                      | Description                                                                                             |
-| -------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `name`         | `string`                                                  | Package name, for example `react-native` or `@babel/runtime`.                                           |
-| `absolutePath` | `string`                                                  | Absolute path to the package folder inside `node_modules`.                                              |
-| `version`      | `string`                                                  | Installed version from the package's `package.json`.                                                    |
-| `metadata`     | [`PackageMetadata`](#packagemetadata) `\| null`, optional | Info from the npm registry. Missing when `fetchPackagesMetadata: false`, `null` when the lookup failed. |
+| Field          | Type                                                      | Description                                                                                                                                                                                                                                                           |
+| -------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | `string`                                                  | Package name, for example `react-native` or `@babel/runtime`.                                                                                                                                                                                                         |
+| `absolutePath` | `string`                                                  | Absolute path to the package folder inside `node_modules`.                                                                                                                                                                                                            |
+| `version`      | `string`                                                  | Installed version from the package's `package.json`.                                                                                                                                                                                                                  |
+| `metadata`     | [`PackageMetadata`](#packagemetadata) `\| null`, optional | Info from the npm registry. Not saved by the serializer since 2.14.0: the UI and CLI fetch it when they read the report (cached for a day in `~/.cache/react-native-bundle-discovery`). Still used when the registry can't be reached. `null` when the lookup failed. |
 
 ### `PackageMetadata` [#packagemetadata]
 
@@ -377,9 +377,13 @@ npx react-native-bundle-discovery-cli --help
 
 Shows recommended optimizations, each with an estimated saving: duplicates, deprecated, outdated and dev-only packages, React Native issues with known fixes, and more. It's the default command, so the `analyze` name can be omitted.
 
-| Option     | Values                      | Description   |
-| ---------- | --------------------------- | ------------- |
-| `--format` | `default` (default), `json` | Output format |
+| Option      | Values                      | Description                                                                               |
+| ----------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| `--format`  | `default` (default), `json` | Output format                                                                             |
+| `--offline` |                             | Don't request the npm registry: deprecated and outdated packages come from the cache only |
+
+Deprecated and outdated packages are checked against the npm registry when the command runs (cached for a day in
+`~/.cache/react-native-bundle-discovery`), so an old report still shows today's data.
 
 ```bash
 # Recommendations for the bundle
@@ -472,15 +476,16 @@ Found 1 of 516 modules matching /\.json$/i - 73 Bytes
 
 Compares two reports: total size, added, removed and changed modules and packages, version changes, new duplicates and new deprecated packages. The [Compare tab](/docs/guides/ui) of the UI shows the same comparison.
 
-| Option               | Values                                  | Description                                                           |
-| -------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| `--before`           | file, **required**                      | Base report, for example from the main branch                         |
-| `--after`            | file, **required**                      | New report, for example from a pull request                           |
-| `--limit`            | number, default `50`                    | Max number of items per list. `0` prints all                          |
-| `--format`           | `default` (default), `markdown`, `json` | Output format. Use `markdown` for a PR comment                        |
-| `--fail-on-increase` | `50KB`, `0.5MB`, `51200`, `5%`          | Exit with code `1` if the bundle grows more than the limit            |
-| `--max-size`         | `3MB`                                   | Exit with code `1` if the "after" bundle is bigger than the limit     |
-| `--fail-on`          | `new-duplicates`, `new-deprecated`      | Exit with code `1` if new duplicate and/or deprecated packages appear |
+| Option               | Values                                  | Description                                                                  |
+| -------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `--before`           | file, **required**                      | Base report, for example from the main branch                                |
+| `--after`            | file, **required**                      | New report, for example from a pull request                                  |
+| `--limit`            | number, default `50`                    | Max number of items per list. `0` prints all                                 |
+| `--format`           | `default` (default), `markdown`, `json` | Output format. Use `markdown` for a PR comment                               |
+| `--fail-on-increase` | `50KB`, `0.5MB`, `51200`, `5%`          | Exit with code `1` if the bundle grows more than the limit                   |
+| `--max-size`         | `3MB`                                   | Exit with code `1` if the "after" bundle is bigger than the limit            |
+| `--fail-on`          | `new-duplicates`, `new-deprecated`      | Exit with code `1` if new duplicate and/or deprecated packages appear        |
+| `--offline`          |                                         | Don't request the npm registry: deprecated packages come from the cache only |
 
 ```bash
 # Diff two reports
@@ -549,19 +554,16 @@ const config = getDefaultConfig(__dirname);
 +  config.serializer.customSerializer = createSerializer({
 +    projectRoot: __dirname, // ⚠️ In a monorepo, use the monorepo root instead
 +    serializer: config.serializer.customSerializer, // keep Expo's serializer
-+    // `expo export:embed` force-exits before the background npm metadata fetch
-+    // finishes, so the report would never be written
-+    fetchPackagesMetadata: false,
 +  });
 +}
 
 module.exports = config;
 ```
 
-<Callout type="warn" title="Why `fetchPackagesMetadata: false`?">
-  `expo export:embed` [force-exits the process](https://github.com/expo/expo/blob/b26add4d7d270e3bf3e7b9d4d048c50d60f544de/packages/%40expo/cli/src/utils/exit.ts#L125) right after the bundle is written.
-  The npm registry metadata (publish date, deprecation, latest version) is fetched in the background, so the report would never be saved.
-  Without it, the deprecated and outdated package recommendations are not available.
+<Callout type="info" title="Using a version older than 2.14.0?">
+  Add `fetchPackagesMetadata: false`. `expo export:embed` [force-exits the process](https://github.com/expo/expo/blob/b26add4d7d270e3bf3e7b9d4d048c50d60f544de/packages/%40expo/cli/src/utils/exit.ts#L125) right after the bundle is written,
+  and older versions fetched npm data in the background, so the report was never saved.
+  Since 2.14.0 the npm data is fetched by the UI and CLI when they open the report.
 </Callout>
 
 See all options in [`createSerializer`](/docs/api/create-serializer).
@@ -764,7 +766,6 @@ export default defineConfig({
       // Default options, you can customize them if needed
       filename: 'metro-stats.json', // resolved against the Rollipop `root`
       includeCode: true,
-      fetchPackagesMetadata: true,
       enabled: !!process.env.BUNDLE_ANALYZER,
     }),
   ],
@@ -850,6 +851,9 @@ npx react-native-bundle-discovery-ui build metro-stats.json [--output <path>]
 
 # Compare with a "before" report (works with both commands, adds the Compare tab)
 npx react-native-bundle-discovery-ui pr-stats.json --compare main-stats.json
+
+# Don't request the npm registry (works with both commands)
+npx react-native-bundle-discovery-ui metro-stats.json --offline
 ```
 
 <OverviewImage className="rounded-lg" />
@@ -857,7 +861,12 @@ npx react-native-bundle-discovery-ui pr-stats.json --compare main-stats.json
 See it in action in the [live demo](https://retyui.github.io/bundle-discovery-demo/) (a static build with `--compare`).
 
 The top bar shows the platform, whether the bundle is a production/minified build (warns about dev or
-unminified bundles), the total size split into your code and `node_modules`, and the report build date.
+unminified bundles), the total size split into your code and `node_modules`, the report build date and
+when the npm data was fetched.
+
+npm data (publish dates, deprecated and outdated packages) is fetched from the registry when the report is opened,
+not when it's built, so an old report shows today's data. It's cached for a day in `~/.cache/react-native-bundle-discovery`.
+A static `build` keeps the npm data of the moment it was built.
 
 ## Tabs [#tabs]
 

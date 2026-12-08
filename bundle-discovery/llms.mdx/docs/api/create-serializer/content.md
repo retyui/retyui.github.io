@@ -10,15 +10,15 @@ Creates a Metro serializer that writes the JSON report ([format](/docs/api/repor
 
 ## Options [#options]
 
-| Option                  | Type       | Default                          | Description                                                                               |
-| ----------------------- | ---------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `projectRoot`           | `string`   | **Required**                     | Project root. ⚠️ In a monorepo, use the monorepo root, not the app package directory.     |
-| `outputJsonPath`        | `string`   | `<projectRoot>/metro-stats.json` | Where to save the report.                                                                 |
-| `includeCode`           | `boolean`  | `true`                           | Include source and bundled code of each module in the report (larger file).               |
-| `includeEnvs`           | `string[]` | `[]`                             | Names of environment variables to include in the report.                                  |
-| `fetchPackagesMetadata` | `boolean`  | `true`                           | Fetch package metadata (publish date, deprecation, latest version) from the npm registry. |
-| `silent`                | `boolean`  | `false`                          | Disable log output.                                                                       |
-| `serializer`            | `Function` | Metro default serializer         | Custom serializer to wrap.                                                                |
+| Option                  | Type       | Default                          | Description                                                                             |
+| ----------------------- | ---------- | -------------------------------- | --------------------------------------------------------------------------------------- |
+| `projectRoot`           | `string`   | **Required**                     | Project root. ⚠️ In a monorepo, use the monorepo root, not the app package directory.   |
+| `outputJsonPath`        | `string`   | `<projectRoot>/metro-stats.json` | Where to save the report.                                                               |
+| `includeCode`           | `boolean`  | `true`                           | Include source and bundled code of each module in the report (larger file).             |
+| `includeEnvs`           | `string[]` | `[]`                             | Names of environment variables to include in the report.                                |
+| `fetchPackagesMetadata` | `boolean`  |                                  | **Deprecated**, no-op. npm data is fetched by the UI and CLI when they read the report. |
+| `silent`                | `boolean`  | `false`                          | Disable log output.                                                                     |
+| `serializer`            | `Function` | Metro default serializer         | Custom serializer to wrap.                                                              |
 
 <Callout type="warn">
   With `includeCode: true` (the default) the report **contains your source code**.

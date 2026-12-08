@@ -27,9 +27,13 @@ npx react-native-bundle-discovery-cli --help
 
 Shows recommended optimizations, each with an estimated saving: duplicates, deprecated, outdated and dev-only packages, React Native issues with known fixes, and more. It's the default command, so the `analyze` name can be omitted.
 
-| Option     | Values                      | Description   |
-| ---------- | --------------------------- | ------------- |
-| `--format` | `default` (default), `json` | Output format |
+| Option      | Values                      | Description                                                                               |
+| ----------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| `--format`  | `default` (default), `json` | Output format                                                                             |
+| `--offline` |                             | Don't request the npm registry: deprecated and outdated packages come from the cache only |
+
+Deprecated and outdated packages are checked against the npm registry when the command runs (cached for a day in
+`~/.cache/react-native-bundle-discovery`), so an old report still shows today's data.
 
 ```bash
 # Recommendations for the bundle
@@ -122,15 +126,16 @@ Found 1 of 516 modules matching /\.json$/i - 73 Bytes
 
 Compares two reports: total size, added, removed and changed modules and packages, version changes, new duplicates and new deprecated packages. The [Compare tab](/docs/guides/ui) of the UI shows the same comparison.
 
-| Option               | Values                                  | Description                                                           |
-| -------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| `--before`           | file, **required**                      | Base report, for example from the main branch                         |
-| `--after`            | file, **required**                      | New report, for example from a pull request                           |
-| `--limit`            | number, default `50`                    | Max number of items per list. `0` prints all                          |
-| `--format`           | `default` (default), `markdown`, `json` | Output format. Use `markdown` for a PR comment                        |
-| `--fail-on-increase` | `50KB`, `0.5MB`, `51200`, `5%`          | Exit with code `1` if the bundle grows more than the limit            |
-| `--max-size`         | `3MB`                                   | Exit with code `1` if the "after" bundle is bigger than the limit     |
-| `--fail-on`          | `new-duplicates`, `new-deprecated`      | Exit with code `1` if new duplicate and/or deprecated packages appear |
+| Option               | Values                                  | Description                                                                  |
+| -------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `--before`           | file, **required**                      | Base report, for example from the main branch                                |
+| `--after`            | file, **required**                      | New report, for example from a pull request                                  |
+| `--limit`            | number, default `50`                    | Max number of items per list. `0` prints all                                 |
+| `--format`           | `default` (default), `markdown`, `json` | Output format. Use `markdown` for a PR comment                               |
+| `--fail-on-increase` | `50KB`, `0.5MB`, `51200`, `5%`          | Exit with code `1` if the bundle grows more than the limit                   |
+| `--max-size`         | `3MB`                                   | Exit with code `1` if the "after" bundle is bigger than the limit            |
+| `--fail-on`          | `new-duplicates`, `new-deprecated`      | Exit with code `1` if new duplicate and/or deprecated packages appear        |
+| `--offline`          |                                         | Don't request the npm registry: deprecated packages come from the cache only |
 
 ```bash
 # Diff two reports
